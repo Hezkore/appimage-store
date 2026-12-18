@@ -3,8 +3,7 @@
 </p>
 
 <h1 align="center">AppImage Store</h1>
-<p align="center">A desktop app store for the AppImage catalog on Linux.<br>
-Browse every app and install the one you want with one click.</p>
+<p align="center">A desktop app store for the AppImage catalog on Linux.</p>
 
 <p align="center">
   <a href="https://www.gtk.org">
