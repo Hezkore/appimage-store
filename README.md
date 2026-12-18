@@ -36,6 +36,16 @@ Goes great with <a href="https://github.com/Hezkore/appimage-installer">AppImage
 AppImage Store brings the [AppImage catalog](https://appimage.github.io) to your desktop.\
 For each app it finds the newest AppImage for your computer in the project's releases, downloads it and hands it to your AppImage installer.
 
+## Install
+
+Download the AppImage from the [latest release](https://github.com/Hezkore/appimage-store/releases/latest) and open it with [AppImage Installer](https://github.com/Hezkore/appimage-installer).\
+Or make it executable and run it:
+
+```sh
+chmod +x AppImage-Store-*.AppImage
+./AppImage-Store-*.AppImage
+```
+
 ## Building
 
 [LDC](https://github.com/ldc-developers/ldc) and [DUB](https://dub.pm), with GTK 4, libadwaita, libsoup 3 and librsvg.\
