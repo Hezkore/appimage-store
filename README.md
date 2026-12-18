@@ -3,7 +3,8 @@
 </p>
 
 <h1 align="center">AppImage Store</h1>
-<p align="center">A desktop app store for the AppImage catalog on Linux.</p>
+<p align="center">A desktop app store for the <a href="https://appimage.github.io">AppImage catalog</a> on Linux.<br>
+Goes great with <a href="https://github.com/Hezkore/appimage-installer">AppImage Installer</a>!</p>
 
 <p align="center">
   <a href="https://www.gtk.org">
@@ -11,6 +12,9 @@
   </a>
   <a href="https://appimage.org">
     <img src="https://img.shields.io/badge/Platform-Linux-ffbc00" alt="Linux">
+  </a>
+  <a href="https://www.buymeacoffee.com/hezkore">
+    <img src="https://img.shields.io/badge/Buy%20Me%20a%20Coffee-Donate-ffdd00?logo=buymeacoffee&logoColor=white" alt="Donate">
   </a>
 </p>
 
@@ -28,7 +32,7 @@
 
 ## Why
 
-AppImages are single files that run on most Linux systems, but finding them is a hassle!\
+[AppImages](https://appimage.org/) are single files that run on most Linux systems, but finding them is a hassle!\
 AppImage Store brings the [AppImage catalog](https://appimage.github.io) to your desktop.\
 For each app it finds the newest AppImage for your computer in the project's releases, downloads it and hands it to your AppImage installer.
 
