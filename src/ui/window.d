@@ -5,7 +5,7 @@ import std.algorithm : all, canFind, count;
 import std.array : split;
 import std.conv : to;
 import std.datetime.systime : SysTime;
-import std.range : iota;
+import std.range : empty, iota;
 import std.stdio : stderr;
 import std.string : toLower;
 
@@ -625,10 +625,19 @@ final class StoreWindow : ApplicationWindow
 		}
 	}
 	
+	/// A new search starts on All Apps, so it finds the app wherever it is
 	private void onSearchChanged()
 	{
+		bool isNewSearch = searchWords.empty;
+		
 		searchWords = search.getText().toLower.split;
 		updateCounts();
+		if (isNewSearch && !searchWords.empty && shownShelf !is &shelves[allShelf])
+		{
+			sidebar.selectRow(sidebar.getRowAtIndex(allShelf));
+			
+			return;
+		}
 		refilter();
 	}
 	
