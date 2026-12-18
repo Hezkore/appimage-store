@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128">
+	<defs>
+		<linearGradient id="stall" x1="0" y1="0" x2="1" y2="1">
+			<stop offset="0" stop-color="#ffc46b"/>
+			<stop offset="1" stop-color="#ff8a3d"/>
+		</linearGradient>
+		<linearGradient id="tile" gradientUnits="userSpaceOnUse" x1="0" y1="28" x2="0" y2="76">
+			<stop offset="0" stop-color="#62a8ff"/>
+			<stop offset="1" stop-color="#2c6be0"/>
+		</linearGradient>
+		<clipPath id="roof">
+			<rect x="10" y="14" width="108" height="52" rx="10"/>
+		</clipPath>
+	</defs>
+	<rect x="20" y="20" width="88" height="96" rx="16" fill="url(#stall)"/>
+	<g transform="translate(64 72) scale(1.07) translate(-64 -58)">
+		<rect x="34" y="28" width="60" height="60" rx="15" fill="url(#tile)"/>
+		<g fill="#ffffff">
+			<rect x="47.5" y="41.5" width="14" height="14" rx="4"/>
+			<rect x="66.5" y="41.5" width="14" height="14" rx="4"/>
+			<rect x="47.5" y="60.5" width="14" height="14" rx="4"/>
+			<rect x="66.5" y="60.5" width="14" height="14" rx="4" opacity="0.6"/>
+		</g>
+	</g>
+	<g clip-path="url(#roof)">
+		<path d="M10 14h27v22a13.5 13.5 0 0 1-27 0z" fill="#ff4f7b"/>
+		<path d="M37 14h27v22a13.5 13.5 0 0 1-27 0z" fill="#fff6ec"/>
+		<path d="M64 14h27v22a13.5 13.5 0 0 1-27 0z" fill="#ff4f7b"/>
+		<path d="M91 14h27v22a13.5 13.5 0 0 1-27 0z" fill="#fff6ec"/>
+	</g>
+</svg>

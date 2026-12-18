@@ -1,0 +1,35 @@
+#!/bin/bash
+# Starts the store with the libraries and GTK files of the AppImage
+
+set -euo pipefail
+
+APPDIR="${APPDIR:-$(dirname "$(readlink -f "$0")")}"
+lib="$APPDIR/usr/lib"
+
+# The store restores APPIMAGE_ORIG_<NAME> and unsets each name in APPIMAGE_ORIG_UNSET for the apps it starts
+export APPIMAGE_ORIG_UNSET="APPDIR APPIMAGE ARGV0 OWD"
+use() {
+	if [[ -v $1 ]]; then
+		export "APPIMAGE_ORIG_$1=${!1}"
+	else
+		APPIMAGE_ORIG_UNSET+=" $1"
+	fi
+	export "$1=$2"
+}
+
+use LD_LIBRARY_PATH "$lib${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
+use XDG_DATA_DIRS "$APPDIR/usr/share:${XDG_DATA_DIRS:-/usr/local/share:/usr/share}"
+use GIO_MODULE_DIR "$lib/gio/modules"
+# GIO reads this at every launch, and the helper unsets it for the app
+export GIO_LAUNCH_DESKTOP="$lib/glib-2.0/gio-launch-desktop"
+
+# The loader cache holds absolute paths, and each run mounts the AppImage at a new path
+cache_dir="${XDG_RUNTIME_DIR:-$HOME/.cache}"
+mkdir -p "$cache_dir"
+cache="$cache_dir/appimage-store-loaders.cache"
+new_cache="$(mktemp "$cache.XXXXXX")"
+"$lib/gdk-pixbuf-2.0/gdk-pixbuf-query-loaders" "$lib"/gdk-pixbuf-2.0/loaders/*.so > "$new_cache"
+mv -f "$new_cache" "$cache"
+use GDK_PIXBUF_MODULE_FILE "$cache"
+
+exec "$APPDIR/usr/bin/appimage-store" "$@"

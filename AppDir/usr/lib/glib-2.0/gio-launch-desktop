@@ -1,0 +1,3 @@
+#!/bin/sh
+unset GIO_LAUNCH_DESKTOP
+exec "$@"

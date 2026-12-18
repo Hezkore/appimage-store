@@ -1,0 +1,33 @@
+{
+	"name": "appimage-store",
+	"description": "Browse, search and install AppImages from the AppImage catalog",
+	"authors": ["Hezkore"],
+	"copyright": "Copyright © 2026, Hezkore",
+	"license": "proprietary",
+	"targetType": "executable",
+	"targetPath": ".",
+	"sourcePaths": ["src"],
+	"importPaths": ["src"],
+	"mainSourceFile": "src/main.d",
+	"stringImportPaths": ["data", "constants"],
+	"dependencies": {
+		"gid:adw1": "==0.9.14",
+		"gid:gtk4": "==0.9.14",
+		"gid:soup3": "==0.9.14",
+		"gid:gdkpixbuf2": "==0.9.14",
+		"gid:rsvg2": "==0.9.14",
+		"dyaml": "==0.10.0"
+	},
+	"configurations": [
+		{
+			"name": "application"
+		},
+		{
+			"name": "unittest",
+			"targetName": "appimage-store-test",
+			"targetPath": "build",
+			"excludedSourceFiles": ["src/main.d"],
+			"dflags": ["--main"]
+		}
+	]
+}

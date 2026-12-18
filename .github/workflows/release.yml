@@ -1,0 +1,216 @@
+name: Make new release
+
+on:
+  workflow_dispatch:
+    inputs:
+      major:
+        description: Bump major by
+        required: true
+        type: number
+        default: 0
+      minor:
+        description: Bump minor by
+        required: true
+        type: number
+        default: 0
+      patch:
+        description: Bump patch by
+        required: true
+        type: number
+        default: 0
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  prepare:
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+    outputs:
+      version: ${{ steps.version.outputs.value }}
+
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Reject no-op release
+        if: inputs.major == 0 && inputs.minor == 0 && inputs.patch == 0
+        run: |
+          echo "All version bumps are 0. There is nothing to release."
+          exit 1
+
+      - name: Compute version
+        id: version
+        env:
+          INPUT_MAJOR: ${{ inputs.major }}
+          INPUT_MINOR: ${{ inputs.minor }}
+          INPUT_PATCH: ${{ inputs.patch }}
+        run: |
+          set -euo pipefail
+          source settings.conf
+          IFS='.' read -r CUR_MAJOR CUR_MINOR CUR_PATCH <<< "$release_version"
+          NEW_MAJOR=$(( CUR_MAJOR + INPUT_MAJOR ))
+          if (( INPUT_MAJOR > 0 )); then
+            NEW_MINOR=0
+            NEW_PATCH=0
+          elif (( INPUT_MINOR > 0 )); then
+            NEW_MINOR=$(( CUR_MINOR + INPUT_MINOR ))
+            NEW_PATCH=0
+          else
+            NEW_MINOR=$CUR_MINOR
+            NEW_PATCH=$(( CUR_PATCH + INPUT_PATCH ))
+          fi
+          VERSION="$NEW_MAJOR.$NEW_MINOR.$NEW_PATCH"
+          if ! [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "Computed version is not valid semver: $VERSION"
+            exit 1
+          fi
+          echo "value=$VERSION" >> "$GITHUB_OUTPUT"
+
+  build:
+    needs: prepare
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: true
+      matrix:
+        runs-on: [ubuntu-24.04, ubuntu-24.04-arm]
+    runs-on: ${{ matrix.runs-on }}
+    # Built against the oldest supported libraries, since such an AppImage also runs on newer systems
+    container: ubuntu:24.04
+
+    steps:
+      - name: Install build tools
+        run: |
+          set -euo pipefail
+          export DEBIAN_FRONTEND=noninteractive
+          apt-get update -y
+          apt-get install -y --no-install-recommends \
+            ca-certificates curl xz-utils gcc libc6-dev binutils file xxd zsync gnupg pkg-config appstream \
+            libgtk-4-dev libadwaita-1-dev libsoup-3.0-dev librsvg2-dev librsvg2-common \
+            glib-networking dconf-gsettings-backend adwaita-icon-theme libgdk-pixbuf2.0-bin webp-pixbuf-loader
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Set up D
+        uses: dlang-community/setup-dlang@0a7469b93f791d83f30932c6fd105796c6966e20 # v2.0.0
+        with:
+          compiler: ldc-latest
+
+      - name: Test
+        run: dub test
+
+      - name: Patch version
+        run: |
+          set -euo pipefail
+          sed -i "s/^release_version=.*/release_version=${{ needs.prepare.outputs.version }}/" settings.conf
+
+      - name: Build AppImage
+        env:
+          GPG_PRIVATE_KEY: ${{ secrets.GPG_PRIVATE_KEY }}
+          GPG_PASSPHRASE: ${{ secrets.GPG_PASSPHRASE }}
+        run: |
+          set -euo pipefail
+          mkdir -p release
+          if [[ -n "${GPG_PRIVATE_KEY:-}" ]]; then
+            echo "$GPG_PRIVATE_KEY" | gpg --batch --import
+            SIGN_KEY=$(gpg --list-secret-keys --with-colons | awk -F: '/^fpr/ { print $10; exit }')
+            export SIGN_KEY
+            gpg --export --armor "$SIGN_KEY" > release/signing-key.asc
+            printf '%s\n' "$SIGN_KEY" > release/fingerprint.txt
+          fi
+          source settings.conf
+          export UPDATE_INFO="gh-releases-zsync|${{ github.repository_owner }}|${{ github.event.repository.name }}|latest|${release_name_prefix}-*-${release_arch}.AppImage.zsync"
+          ./build.sh --appimage release
+
+      - name: Generate checksums
+        working-directory: release
+        run: |
+          set -euo pipefail
+          for FILE in *.AppImage *.zsync; do
+            sha256sum "$FILE" > "$FILE.sha256"
+          done
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: build-${{ matrix.runs-on }}
+          path: release/
+
+  publish:
+    needs: [prepare, build]
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Download artifacts
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: build-*
+          path: release
+          merge-multiple: true
+
+      - name: Verify checksums
+        working-directory: release
+        run: |
+          set -euo pipefail
+          sha256sum --check *.sha256
+
+      - name: Write release notes
+        working-directory: release
+        run: |
+          set -euo pipefail
+          FIRST=true
+          {
+            for APPIMAGE in *.AppImage; do
+              if [[ "$FIRST" != "true" ]]; then
+                printf '\n---\n\n'
+              fi
+              FIRST=false
+              NAME="${APPIMAGE%.AppImage}"
+              printf '## %s\n' "${NAME##*-}"
+              for FILE in "$APPIMAGE" "$APPIMAGE.zsync"; do
+                printf '\n**SHA256** for `%s`\n```\n%s\n```\n' "$FILE" "$(cat "$FILE.sha256")"
+              done
+            done
+            if [[ -s fingerprint.txt ]]; then
+              printf '\n---\n\n**GPG fingerprint:** `%s`\n\n' "$(cat fingerprint.txt)"
+              printf 'The AppImage holds its signature. Import the signing key once to check it:\n'
+              printf '```sh\ngpg --import signing-key.asc\n```\n'
+            fi
+          } > ../release_notes.md
+          cat ../release_notes.md
+
+      - name: Create release
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          VERSION="${{ needs.prepare.outputs.version }}"
+          source constants/project.conf
+          FILES=(release/*.AppImage release/*.zsync)
+          [[ -f release/signing-key.asc ]] && FILES+=(release/signing-key.asc)
+          gh release create "$VERSION" "${FILES[@]}" \
+            --title "$app_name v$VERSION" \
+            --notes-file release_notes.md
+
+      - name: Bump version in repository
+        run: |
+          set -euo pipefail
+          VERSION="${{ needs.prepare.outputs.version }}"
+          sed -i "s/^release_version=.*/release_version=$VERSION/" settings.conf
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add settings.conf
+          git commit -m "Bump version to $VERSION"
+          git pull --rebase origin "${GITHUB_REF_NAME}"
+          git push origin "HEAD:${GITHUB_REF_NAME}"

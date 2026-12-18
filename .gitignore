@@ -1,0 +1,7 @@
+/appimage-store
+/build/
+.dub/
+*.AppImage
+*.zsync
+*.o
+dub.selections.json
